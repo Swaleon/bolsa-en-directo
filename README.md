@@ -2,8 +2,19 @@
 
 App para seguir los mercados bursátiles en tiempo casi real, para Android (Capacitor) y escritorio (Electron).
 
-- Índices y valores por región (EE. UU., Europa, Asia) con gráficos de velas.
-- Listas de seguimiento, cartera y alertas de precio con notificaciones.
+**[Descargar el APK](../../releases/latest)**
+
+<p align="center">
+  <img src="docs/screenshots/mercados.png" alt="Mercados: índices por región con minigráficos" width="240">
+  <img src="docs/screenshots/graficos.png" alt="Gráficos: índices con rangos de 1 día a máximo y volumen" width="240">
+  <img src="docs/screenshots/inversiones.png" alt="Inversiones: carteras de prueba en varias divisas con ganancias y comisiones" width="240">
+</p>
+
+- Índices y valores por región (América, Europa, Asia-Pacífico) y criptomonedas, con minigráficos.
+- Gráficos de línea y velas con volumen, de 1 día a máximo histórico, en vista de una, dos o tres columnas.
+- Listas de seguimiento y favoritos.
+- Varias carteras en distintas divisas con conversión a la tuya: ganancia latente y realizada, comisiones y custodia.
+- Alertas de precio con notificaciones.
 - Una sola base de código web (`www/`) para Android y escritorio.
 
 ## Uso
@@ -13,8 +24,6 @@ npm ci
 npm start              # escritorio (Electron)
 npx cap sync android   # Android; el APK lo compila GitHub Actions (.github/workflows/apk.yml)
 ```
-
-**[Descargar el APK](../../releases/latest)**
 
 ## Fuente de datos
 

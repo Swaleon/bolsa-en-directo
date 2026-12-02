@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mr. Market</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <nav id="nav">
+    <div class="brand"><img class="brand-logo" src="icon.svg" alt=""><span>Mr. Market</span></div>
+    <button data-view="markets"><i data-icon="globe"></i><span>Mercados</span></button>
+    <button data-view="charts"><i data-icon="chart"></i><span>Gráficos</span></button>
+    <button data-view="lists"><i data-icon="folder"></i><span>Listas</span></button>
+    <button data-view="invest"><i data-icon="wallet"></i><span>Inversiones</span></button>
+    <button data-view="alerts"><i data-icon="bell"></i><span>Alertas</span></button>
+    <button data-view="settings" class="nav-settings"><i data-icon="settings"></i><span>Ajustes</span></button>
+  </nav>
+  <main id="views">
+    <section class="view" id="view-markets"></section>
+    <section class="view" id="view-charts"></section>
+    <section class="view" id="view-lists"></section>
+    <section class="view" id="view-invest"></section>
+    <section class="view" id="view-alerts"></section>
+    <section class="view" id="view-settings"></section>
+  </main>
+</div>
+<div id="sheets"></div>
+<div id="toasts"></div>
+
+<script src="js/lwc.js"></script>
+<script src="js/pcalc.js"></script>
+<script src="js/core.js"></script>
+<script src="js/net.js"></script>
+<script src="js/chartkit.js"></script>
+<script src="js/sortable.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/markets.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/lists.js"></script>
+<script src="js/portfolio.js"></script>
+<script src="js/alerts.js"></script>
+<script src="js/notify.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

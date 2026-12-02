@@ -1,0 +1,9 @@
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+# Clave de firma: va como secreto de GitHub Actions (KEYSTORE_B64), nunca en el repo
+*.keystore
+*.jks

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Silueta con sombrero de copa en blanco (los iconos de notificación solo usan el canal alfa) -->
+    <group android:scaleX="1.25" android:scaleY="1.25" android:pivotX="54" android:pivotY="56">
+        <path android:fillColor="#FFFFFF" android:pathData="M29,92 C29,77 39.5,70.5 54,70.5 C68.5,70.5 79,77 79,92 Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M43,57.5 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M42,22.5 Q42,21 43.5,21 H64.5 Q66,21 66,22.5 L64.6,43.5 H43.4 Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M33,45.2 Q33,42.6 37,42.6 H71 Q75,42.6 75,45.2 Q75,47.8 71,47.8 H37 Q33,47.8 33,45.2 Z"/>
+    </group>
+</vector>

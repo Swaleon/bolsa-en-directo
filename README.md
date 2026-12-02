@@ -14,7 +14,7 @@ npm start              # escritorio (Electron)
 npx cap sync android   # Android; el APK lo compila GitHub Actions (.github/workflows/apk.yml)
 ```
 
-El APK de cada versión está en [Releases](../../releases).
+**[Descargar el APK](../../releases/latest)**
 
 ## Fuente de datos
 

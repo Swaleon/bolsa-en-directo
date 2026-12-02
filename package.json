@@ -1,14 +1,14 @@
 {
   "name": "bolsa_en_directo",
   "version": "1.0.0",
-  "description": "",
+  "description": "Mr. Market: seguimiento de mercados bursátiles para Android y escritorio",
   "main": "main.js",
   "scripts": {
     "start": "electron ."
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Héctor",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@capacitor/android": "^8.6.2",

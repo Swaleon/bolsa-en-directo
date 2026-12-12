@@ -8,7 +8,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 ipcMain.handle('get', async (_e, url) => {
   if (!/^https:\/\/query[12]\.finance\.yahoo\.com\//.test(url)) return { status: 400, data: null };
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     const txt = await r.text();
     let data = null; try { data = JSON.parse(txt); } catch {}
     return { status: r.status, data };

@@ -13,21 +13,24 @@
   };
   const httpErr = s => Object.assign(new Error(s === 429 ? 'Demasiadas peticiones (429)' : 'HTTP ' + s), { status: s });
 
-  async function get(url) {
+  // Ninguna petición puede quedarse colgada ocupando un hueco: a los 15 s se da por fallida.
+  const withTimeout = (p, ms = 15000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Tiempo de espera agotado')), ms))]);
+  const get = url => withTimeout(getRaw(url));
+  async function getRaw(url) {
     if (window.electronNet) {
       const r = await window.electronNet.get(url);
       if (r.status < 200 || r.status >= 300) throw r.status ? httpErr(r.status) : new Error(r.error || 'Sin conexión');
       return r.data;
     }
     // Petición nativa explícita (sin CORS); fuera de Android cae a fetch normal.
-    const p = nativeGet({ url, method: 'GET', headers, responseType: 'json' });
+    const p = nativeGet({ url, method: 'GET', headers, responseType: 'json', connectTimeout: 8000, readTimeout: 12000 });
     if (p) {
       const r = await p;
       if (r.status < 200 || r.status >= 300) throw httpErr(r.status);
       return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
     }
     if (inApp) throw new Error('Puente nativo de Capacitor no disponible');
-    const r = await fetch(url, { headers });
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout?.(15000) });
     if (!r.ok) throw httpErr(r.status);
     return r.json();
   }
@@ -35,11 +38,12 @@
   // Control de ritmo: ante un 429 se duplica el intervalo de refresco (hasta x8) y se avisa.
   const net = A.net = { backoff: 1, paused: false, lastOk: 0, calls: 0 };
   // Como mucho 4 peticiones simultáneas: evita ráfagas al abrir pestañas con muchos gráficos.
-  let inFlight = 0; const waiting = [];
-  const acquire = () => inFlight < 4 ? (inFlight++, Promise.resolve()) : new Promise(r => waiting.push(r));
-  const release = () => { const n = waiting.shift(); if (n) n(); else inFlight--; };
-  async function yget(path) {
-    await acquire();
+  // Dos colas: lo que el usuario está esperando (abrir un gráfico, cambiar de periodo) pasa antes que los refrescos de fondo.
+  let inFlight = 0; const hiQ = [], loQ = [];
+  const acquire = bg => inFlight < 4 ? (inFlight++, Promise.resolve()) : new Promise(r => (bg ? loQ : hiQ).push(r));
+  const release = () => { const n = hiQ.shift() || loQ.shift(); if (n) n(); else inFlight--; };
+  async function yget(path, bg) {
+    await acquire(bg);
     try { return await ygetRaw(path); } finally { release(); }
   }
   async function ygetRaw(path) {
@@ -69,10 +73,40 @@
   A.ppEligible = s => A.pp[s] !== false && !/[\^=.]/.test(s) && !/-USD$/.test(s);
   const wantPP = (s, rk) => !!A.state.settings.prepost && (rk === '1D' || rk === '5D') && A.ppEligible(s);
 
-  A.chart = async (symbol, rk, opts = {}) => {
+  // Caché de gráficos: en memoria (con vida según el periodo) y en disco para pintar al instante al abrir la app.
+  // Peticiones iguales simultáneas se comparten.
+  const TTL = { '1D': 8e3, '5D': 60e3, '1M': 3 * 60e3, '6M': 2 * 60e3, '1A': 2 * 60e3 }, ttlOf = rk => TTL[rk] || 10 * 60e3;
+  const CKEY = 'mm.charts', mem = new Map(), pending = new Map();
+  let disk = {}; try { disk = JSON.parse(localStorage.getItem(CKEY)) || {}; } catch {}
+  let diskT = null;
+  const saveDisk = () => { clearTimeout(diskT); diskT = setTimeout(() => {
+    // Los más recientes, sin pasar de ~1 MB para no quitar sitio a tus datos (carteras, listas…)
+    const keys = Object.keys(disk).sort((a, b) => disk[b].t - disk[a].t).slice(0, 30);
+    const o = {}; let size = 0;
+    for (const k of keys) { const n = JSON.stringify(disk[k]).length; if (size + n > 1e6) break; size += n; o[k] = disk[k]; }
+    disk = o;
+    try { localStorage.setItem(CKEY, JSON.stringify(o)); } catch { disk = {}; try { localStorage.removeItem(CKEY); } catch {} }
+  }, 3000); };
+  const ckey = (s, rk) => s + '|' + rk + '|' + (wantPP(s, rk) ? 1 : 0);
+  // Último dato conocido (aunque esté caducado) para mostrarlo mientras llega el nuevo.
+  A.chartCached = (s, rk) => { const k = ckey(s, rk); return mem.get(k)?.d || disk[k]?.d || null; };
+  A.chart = (symbol, rk, opts = {}) => {
+    const k = opts.prepost != null ? symbol + '|' + rk + '|' + (opts.prepost ? 1 : 0) : ckey(symbol, rk);
+    const c = mem.get(k);
+    if (c && Date.now() - c.t < (opts.maxAge ?? ttlOf(rk))) return Promise.resolve(c.d);
+    if (pending.has(k)) return pending.get(k);
+    const p = chartFetch(symbol, rk, opts).then(d => {
+      mem.set(k, { t: Date.now(), d });
+      if (d.bars.length) { disk[k] = { t: Date.now(), d }; saveDisk(); }
+      return d;
+    }).finally(() => pending.delete(k));
+    pending.set(k, p);
+    return p;
+  };
+  async function chartFetch(symbol, rk, opts) {
     const [range, interval] = A.RANGES[rk] || A.RANGES['1D'];
     const pp = opts.prepost ?? wantPP(symbol, rk);
-    const j = await yget(`/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=${pp}`);
+    const j = await yget(`/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=${pp}`, opts.bg);
     const r = j?.chart?.result?.[0];
     if (!r) throw new Error(j?.chart?.error?.description || 'Sin datos');
     const m = r.meta, q = r.indicators?.quote?.[0] || {}, bars = [];
@@ -110,7 +144,7 @@
     if (rk === '1D') setQuote(symbol, { price: meta.price, prev: meta.dayPrev, ...sess, closes: bars.filter(b => !b.ext).map(b => b.close), dayHigh: meta.dayHigh, dayLow: meta.dayLow, ...(pp ? { ext } : {}) });
     else setQuote(symbol, { price: meta.price, ...(pp && rk === '5D' ? { ext } : {}) });
     return { bars, meta };
-  };
+  }
 
   // Datos extendidos para filas y tarjetas (spark no admite pre/post): como mucho 1 vez cada 45 s por valor.
   const extLast = {};
@@ -120,7 +154,7 @@
     const list = [...new Set(symbols)].filter(s => A.ppEligible(s) && now - (extLast[s] || 0) > 45000).slice(0, 12);
     list.forEach(s => extLast[s] = now);
     if (!list.length) return;
-    await Promise.allSettled(list.map(s => A.chart(s, '1D', { prepost: true })));
+    await Promise.allSettled(list.map(s => A.chart(s, '1D', { prepost: true, bg: true })));
     A.emit('quotes');
   };
   // Información de pre/post para mostrar (null si no aplica o si la sesión regular está abierta)

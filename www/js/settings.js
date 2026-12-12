@@ -69,7 +69,7 @@
         h('button', { class: 'btn', onclick: restore }, A.icon('down'), 'Restaurar desde copia')),
       section('General',
         h('button', { class: 'btn danger', onclick: async () => { if (await A.confirmSheet('Restablecer', 'Se borrarán pestañas, carpetas, alertas, inversiones y ajustes. Haz antes una copia de seguridad si quieres conservarlos.', 'Restablecer')) A.resetAll(); } }, A.icon('trash'), 'Restablecer la app'),
-        h('p', { class: 'hint center' }, 'Mr. Market · v5.1.1'),
+        h('p', { class: 'hint center' }, 'Mr. Market · v5.2'),
         h('p', { class: 'hint center' }, 'Datos: Yahoo Finance · Gráficos: TradingView Lightweight Charts™ (tradingview.com)')),
     );
     void c;

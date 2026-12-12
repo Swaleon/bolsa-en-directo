@@ -214,9 +214,12 @@
     async function load(reset) {
       if (busy && !reset) return; busy = true;
       const my = ++seq, r0 = st.r;
-      if (reset) { msg.textContent = 'Cargando…'; msg.hidden = false; }
+      if (reset) {
+        const c = A.chartCached(sym, r0); // lo último guardado, al instante
+        if (c?.bars.length) { msg.hidden = true; box.setData(c.bars, true); } else { msg.textContent = 'Cargando…'; msg.hidden = false; }
+      }
       try {
-        const d = await A.chart(sym, st.r);
+        const d = await A.chart(sym, r0, reset ? {} : { bg: true });
         if (my !== seq || s.closed) return;
         if (!d.bars.length) { msg.textContent = 'Sin datos para este rango'; msg.hidden = false; return; }
         msg.hidden = true;

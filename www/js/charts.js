@@ -85,9 +85,14 @@
     async load(reset) {
       if ((this.busy && !reset) || !this.box) return; this.busy = true;
       const my = this.seq = (this.seq || 0) + 1, s0 = this.cfg.s, r0 = this.cfg.r;
-      if (reset) { this.msg.textContent = 'Cargando…'; this.msg.hidden = false; }
+      if (reset) {
+        // Pinta al instante lo último guardado (si lo hay) mientras llega el dato nuevo
+        const c = A.chartCached(s0, r0);
+        if (c?.bars.length) { this.msg.hidden = true; this.bars = c.bars; this.box.setData(c.bars, true); }
+        else { this.msg.textContent = 'Cargando…'; this.msg.hidden = false; }
+      }
       try {
-        const d = await A.chart(s0, r0);
+        const d = await A.chart(s0, r0, reset ? {} : { bg: true });
         if (my !== this.seq || this.dead || !this.box) return;
         if (!d.bars.length) { this.msg.textContent = 'Sin datos'; this.msg.hidden = false; return; }
         this.msg.hidden = true; this.bars = d.bars;
